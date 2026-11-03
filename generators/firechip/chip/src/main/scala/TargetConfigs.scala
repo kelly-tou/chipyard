@@ -436,6 +436,21 @@ class FireSimE4M3MxGemminiFourClusterHBMRadianceConfig extends Config(
   new WithFireSimConfigTweaks ++
   new chipyard.RadianceE4M3MxGemminiFourClusterHBMConfig)
 
+// Radiance's own 4-SM HBM config (chipyard.RadianceHBMConfig, radiance >= 5ea8145): 4 E4M3 MxGemmini
+// clusters on the split L2 with 8 GPU slices x 2 DRAM channels each (17 channels in all), the deeper
+// L0d / L1 miss handling, and GPU memory hashed over the 16 GPU channels. This is the memory system
+// the 4-SM radiance-kernels are tuned for (COMPATIBILITY.md); +loadmem needs an ELF scrambled with
+// --slices 16 --channels-per-slice 2 --chan-set-stride 128. 4 GiB target DRAM (host 2 GiB at
+// 0x8000_0000 + GPU 2 GiB at 0x1_0000_0000) so it fits the Corigine MimicTurbo GT's 8 GiB.
+class FireSimRadianceHBMConfig extends Config(
+  new WithGPUDefaultResetHeld ++
+  new radiance.subsystem.WithRadianceSimParams(false) ++
+  new chipyard.config.WithNoTraceIO ++
+  new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
+  new WithDefaultFireSimBridges ++
+  new WithFireSimConfigTweaks ++
+  new chipyard.RadianceHBMConfig)
+
 // Standalone MX Gemmini (Rocket + RoCC), FP8 E4M3 only (single throughput, no QuantLut) with the VPU:
 // chipyard.MxE4M3VpuGemminiRocketConfig. 4 GiB target DRAM so it fits the Corigine MimicTurbo GT's 8 GiB.
 class FireSimMxE4M3VpuGemminiRocketConfig extends Config(
@@ -498,24 +513,28 @@ class FireSimMxDim32E4M3VpuWideMemGemminiRocketConfig extends Config(
   new WithFireSimConfigTweaks ++
   new chipyard.MxDim32E4M3VpuWideMemGemminiRocketConfig)
 
-// BF16 baselines (plain non-MX Gemmini), DIM 8 / 16 / 32: chipyard.BF16Dim*GemminiRocketConfig.
-class FireSimBF16Dim8GemminiRocketConfig extends Config(
-  new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
-  new WithDefaultFireSimBridges ++
-  new WithFireSimConfigTweaks ++
-  new chipyard.BF16Dim8GemminiRocketConfig)
-
-class FireSimBF16Dim16GemminiRocketConfig extends Config(
-  new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
-  new WithDefaultFireSimBridges ++
-  new WithFireSimConfigTweaks ++
-  new chipyard.BF16Dim16GemminiRocketConfig)
-
-class FireSimBF16Dim32GemminiRocketConfig extends Config(
-  new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
-  new WithDefaultFireSimBridges ++
-  new WithFireSimConfigTweaks ++
-  new chipyard.BF16Dim32GemminiRocketConfig)
+// NOTE: the chipyard.BF16Dim{8,16,32}GemminiRocketConfig classes only exist on gemmini branch
+// bf16-baseline-mx (a2717131), not at the gemmini commit the graphics branch records (dd72270a), so these
+// three FireSim configs do not compile against the pinned submodule. Disabled until the pointer
+// is bumped.
+// // BF16 baselines (plain non-MX Gemmini), DIM 8 / 16 / 32: chipyard.BF16Dim*GemminiRocketConfig.
+// class FireSimBF16Dim8GemminiRocketConfig extends Config(
+//   new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
+//   new WithDefaultFireSimBridges ++
+//   new WithFireSimConfigTweaks ++
+//   new chipyard.BF16Dim8GemminiRocketConfig)
+//
+// class FireSimBF16Dim16GemminiRocketConfig extends Config(
+//   new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
+//   new WithDefaultFireSimBridges ++
+//   new WithFireSimConfigTweaks ++
+//   new chipyard.BF16Dim16GemminiRocketConfig)
+//
+// class FireSimBF16Dim32GemminiRocketConfig extends Config(
+//   new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
+//   new WithDefaultFireSimBridges ++
+//   new WithFireSimConfigTweaks ++
+//   new chipyard.BF16Dim32GemminiRocketConfig)
 
 
 class FireSimLargeBoomCospikeConfig extends Config(

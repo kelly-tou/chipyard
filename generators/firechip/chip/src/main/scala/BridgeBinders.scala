@@ -108,6 +108,18 @@ class WithBlockDeviceBridge extends HarnessBinder({
 })
 
 
+// FASEDBridge is a BlackBox, so every instance shares the Verilog defname "FASEDBridge". When the
+// memory ports of one design have different AXI4 widths (Radiance's region memory ports: the host
+// L2 slice's channel has a 32-bit address, the GPU slices' channels 33 bits) Golden Gate's
+// CheckHighForm rejects the circuit: "ports of extmodule FASEDBridge_1 with defname FASEDBridge are
+// different for an extmodule with the same defname". Fold the widths into the name so that only
+// identically-shaped bridges share a defname. Nothing keys on the name: Golden Gate finds bridges
+// through their annotations.
+class WidthNamedFASEDBridge(cfg: CompleteConfig) extends FASEDBridge(cfg) {
+  override def desiredName =
+    s"FASEDBridge_d${cfg.axi4Widths.dataBits}_a${cfg.axi4Widths.addrBits}_i${cfg.axi4Widths.idBits}"
+}
+
 class WithFASEDBridge extends HarnessBinder({
   case (th: FireSim, port: AXI4MemPort, chipId: Int) => {
     val nastiParams = NastiParameters(port.io.bits.r.bits.data.getWidth,
@@ -115,11 +127,15 @@ class WithFASEDBridge extends HarnessBinder({
                                    port.io.bits.ar.bits.id.getWidth)
     val nastiIo = Wire(new NastiIO(nastiParams))
     AXI4NastiAssigner.toNasti(nastiIo, port.io.bits)
-    FASEDBridge(port.io.clock, nastiIo, th.harnessBinderReset.asBool,
-      CompleteConfig(
-        nastiParams,
-        Some(CreateAXI4EdgeSummary(port.edge)),
-        Some(MainMemoryConsts.globalName(chipId))))
+    val cfg = CompleteConfig(
+      nastiParams,
+      Some(CreateAXI4EdgeSummary(port.edge)),
+      Some(MainMemoryConsts.globalName(chipId)))
+    val ep = Module(new WidthNamedFASEDBridge(cfg))
+    ep.io.reset := th.harnessBinderReset.asBool
+    ep.io.clock := port.io.clock
+    ep.io.axi4  <> nastiIo
+    ep
   }
 })
 

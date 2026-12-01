@@ -19,33 +19,41 @@ final class LegacyFirrtl2Emission extends Phase with PreservesAll with HasChipya
     val annos = annotations.filterNot(_.isInstanceOf[firrtl.options.TargetDirAnnotation])
 
     val converted = firrtl2.bridge.ChiselBridge.annosToState(annos)
-    // Stream the circuit to disk instead of serializing it into one String (ChirrtlEmitter):
-    // the JVM caps a String at 2 GiB, which large designs (e.g. the 4-SM Radiance SoC, ~3.2 GB
-    // of FIRRTL) exceed, dying with "Required array length ... is too large".
-    val f = new java.io.File(targetDir, fileName)
-    f.getParentFile.mkdirs()
-    val w = new java.io.BufferedWriter(new java.io.FileWriter(f), 1 << 20)
-    try {
-      firrtl2.ir.Serializer.lazily(stripSourceLocators(converted.circuit)).foreach(w.write)
-    } finally {
-      w.close()
+    val file = new java.io.File(targetDir, fileName)
+    // Stream the serialized circuit (same text ChirrtlEmitter produces, Circuit.serialize == lazily.mkString)
+    // so that circuits over the JVM's 2 GiB String limit can be emitted.
+    val chars = emit(converted.circuit, file)
+    // Consumers parse the file with ANTLR (firrtl2 Parser.parseFile, e.g. Golden Gate), which holds it in one
+    // int-indexed buffer, so a text past ~2^31 chars cannot be read back. Source locators are ~40% of the
+    // text, so drop them for such circuits.
+    if (chars > ParserCharLimit) {
+      println(s"[LegacyFirrtl2Emission] $fileName is $chars chars, over the FIRRTL parser limit " +
+        s"($ParserCharLimit); re-emitting without source locators")
+      val stripped = emit(stripInfo(converted.circuit), file)
+      println(s"[LegacyFirrtl2Emission] $fileName without source locators: $stripped chars")
     }
 
     annotations
   }
 
-  // Drop the `@[file line:col]` source locators from everything except stop / printf / assert
-  // statements, whose locators FireSim's synthesized assertions and printfs report at runtime.
-  // Locators are ~36% of the bytes of a large design (1.1 GB of the 4-SM Radiance SoC's 3.0 GB),
-  // and the legacy SFC parser in Golden Gate (ANTLR) refuses inputs over 2 GiB.
-  private def stripSourceLocators(circuit: firrtl2.ir.Circuit): firrtl2.ir.Circuit = {
-    import firrtl2.ir._
-    def stripStmt(s: Statement): Statement = s match {
-      case _: Stop | _: Print | _: Verification => s
-      case other => other.mapInfo(_ => NoInfo).mapStmt(stripStmt)
+  private val ParserCharLimit: Long = Int.MaxValue - 64
+
+  // Returns the number of chars written.
+  private def emit(circuit: firrtl2.ir.Circuit, file: java.io.File): Long = {
+    var chars = 0L
+    val writer = new java.io.BufferedWriter(new java.io.FileWriter(file))
+    try {
+      firrtl2.ir.Serializer.lazily(circuit).foreach { s => chars += s.length; writer.write(s) }
+    } finally {
+      writer.close()
     }
-    def stripModule(m: DefModule): DefModule =
-      m.mapInfo(_ => NoInfo).mapPort(p => p.copy(info = NoInfo)).mapStmt(stripStmt)
-    circuit.copy(info = NoInfo, modules = circuit.modules.map(stripModule))
+    chars
+  }
+
+  private def stripInfo(circuit: firrtl2.ir.Circuit): firrtl2.ir.Circuit = {
+    import firrtl2.ir._
+    def stmt(s: Statement): Statement = s.mapInfo(_ => NoInfo).mapStmt(stmt)
+    circuit.mapInfo(_ => NoInfo).mapModule(
+      _.mapInfo(_ => NoInfo).mapPort(_.copy(info = NoInfo)).mapStmt(stmt))
   }
 }

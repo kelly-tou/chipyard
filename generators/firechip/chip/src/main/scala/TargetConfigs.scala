@@ -593,29 +593,31 @@ class FireSimRadianceHBMConfig extends Config(
   new WithFireSimConfigTweaks ++
   new chipyard.RadianceHBMConfig)
 
-// Standalone MX Gemmini (Rocket + RoCC), FP8 E4M3 only (single throughput, no QuantLut) with the VPU:
-// chipyard.MxE4M3VpuGemminiRocketConfig. 4 GiB target DRAM so it fits the Corigine MimicTurbo GT's 8 GiB.
-class FireSimMxE4M3VpuGemminiRocketConfig extends Config(
-  new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
-  new WithDefaultFireSimBridges ++
-  new WithFireSimConfigTweaks ++
-  new chipyard.MxE4M3VpuGemminiRocketConfig)
+// NOTE: chipyard.Mx{E4M3,Fp4,E3M2}VpuGemminiRocketConfig were removed from gemmini in e82ec18e (not present on
+// firesim-hbm-debug), so these three FireSim configs do not compile. Disabled until they are restored.
+// // Standalone MX Gemmini (Rocket + RoCC), FP8 E4M3 only (single throughput, no QuantLut) with the VPU:
+// // chipyard.MxE4M3VpuGemminiRocketConfig. 4 GiB target DRAM so it fits the Corigine MimicTurbo GT's 8 GiB.
+// class FireSimMxE4M3VpuGemminiRocketConfig extends Config(
+//   new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
+//   new WithDefaultFireSimBridges ++
+//   new WithFireSimConfigTweaks ++
+//   new chipyard.MxE4M3VpuGemminiRocketConfig)
 
-// FP4 only (no E4M3, no QuantLut) with the VPU:
-// chipyard.MxFp4VpuGemminiRocketConfig. 4 GiB target DRAM (Corigine MimicTurbo GT).
-class FireSimMxFp4VpuGemminiRocketConfig extends Config(
-  new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
-  new WithDefaultFireSimBridges ++
-  new WithFireSimConfigTweaks ++
-  new chipyard.MxFp4VpuGemminiRocketConfig)
+// // FP4 only (no E4M3, no QuantLut) with the VPU:
+// // chipyard.MxFp4VpuGemminiRocketConfig. 4 GiB target DRAM (Corigine MimicTurbo GT).
+// class FireSimMxFp4VpuGemminiRocketConfig extends Config(
+//   new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
+//   new WithDefaultFireSimBridges ++
+//   new WithFireSimConfigTweaks ++
+//   new chipyard.MxFp4VpuGemminiRocketConfig)
 
-// FP6 E3M2 only (LUT) with the VPU and SPAD_REQUANT:
-// chipyard.MxE3M2VpuGemminiRocketConfig. 4 GiB target DRAM (Corigine MimicTurbo GT).
-class FireSimMxE3M2VpuGemminiRocketConfig extends Config(
-  new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
-  new WithDefaultFireSimBridges ++
-  new WithFireSimConfigTweaks ++
-  new chipyard.MxE3M2VpuGemminiRocketConfig)
+// // FP6 E3M2 only (LUT) with the VPU and SPAD_REQUANT:
+// // chipyard.MxE3M2VpuGemminiRocketConfig. 4 GiB target DRAM (Corigine MimicTurbo GT).
+// class FireSimMxE3M2VpuGemminiRocketConfig extends Config(
+//   new freechips.rocketchip.subsystem.WithExtMemSize(BigInt(1) << 32) ++ // 4 GiB
+//   new WithDefaultFireSimBridges ++
+//   new WithFireSimConfigTweaks ++
+//   new chipyard.MxE3M2VpuGemminiRocketConfig)
 
 // The standalone MX Gemmini variants below all pin target DRAM to 4 GiB (FireSim's default is 16 GiB) so they
 // fit the Corigine MimicTurbo GT's 8 GiB.

@@ -567,8 +567,8 @@ xb10_radiance_4sm_hbm_split_base:
     TARGET_PROJECT: firesim
     TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
     DESIGN: FireSim
-    TARGET_CONFIG: FireSimE4M3MxGemminiFourClusterHBMRadianceConfig
-    PLATFORM_CONFIG: RadianceFourSMSplitXB10Base
+    TARGET_CONFIG: FireSimRadianceHBMConfig
+    PLATFORM_CONFIG: HBM2FRFCFS16GBDualPC_RadianceFourSMSplitXB10Base
     deploy_quintuplet: null
     platform_config_args:
         fpga_frequency: 10
@@ -583,8 +583,8 @@ xb10_radiance_4sm_hbm_split_sm23:
     TARGET_PROJECT: firesim
     TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
     DESIGN: FireSim
-    TARGET_CONFIG: FireSimE4M3MxGemminiFourClusterHBMRadianceConfig
-    PLATFORM_CONFIG: RadianceFourSMSplitXB10Partition0
+    TARGET_CONFIG: FireSimRadianceHBMConfig
+    PLATFORM_CONFIG: HBM2FRFCFS16GBDualPC_RadianceFourSMSplitXB10Partition0
     deploy_quintuplet: null
     platform_config_args:
         fpga_frequency: 10
@@ -666,7 +666,7 @@ xb10_radiance_4sm_memcompute_base:
     TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
     DESIGN: FireSim
     TARGET_CONFIG: FireSimRadianceHBMConfig
-    PLATFORM_CONFIG: RadianceFourSMMemComputeXB10Base
+    PLATFORM_CONFIG: HBM2FRFCFS16GBDualPC_RadianceFourSMMemComputeXB10Base
     deploy_quintuplet: null
     platform_config_args:
         fpga_frequency: 10
@@ -681,7 +681,7 @@ xb10_radiance_4sm_memcompute_sms:
     TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
     DESIGN: FireSim
     TARGET_CONFIG: FireSimRadianceHBMConfig
-    PLATFORM_CONFIG: RadianceFourSMMemComputeXB10Partition0
+    PLATFORM_CONFIG: HBM2FRFCFS16GBDualPC_RadianceFourSMMemComputeXB10Partition0
     deploy_quintuplet: null
     platform_config_args:
         fpga_frequency: 10
@@ -689,3 +689,70 @@ xb10_radiance_4sm_memcompute_sms:
     post_build_hook: null
     metasim_customruntimeconfig: null
     bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+
+# 2-SM memory / compute split (both SMs on one XB-10, memory system on the other) with memory-model
+# counters (MemCounters: beats, deep occupancy histograms, latency histograms, address-range counters and
+# DRAM command counters), one pair per FASED memory model: DDR3 FR-FCFS (stock FireSim, on the XB-10's 8 GiB
+# organization) and the HBM2 quad-channel FR-FCFS model. FASED only exists on the base FPGA: Golden Gate
+# output for ddr_part0 and hbm_part0 is byte-identical (checked 2026-11-22), so only ddr_part0 is built and
+# both topologies use it.
+xb10_radiance_2sm_memcompute_ddr_base:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimE4M3MxGemminiTwoClusterHBMRadianceConfig
+    PLATFORM_CONFIG: MemCounters_XB10DRAMOrganization_FRFCFS16GBQuadRank_RadianceTwoSMMemComputeXB10Base
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+
+xb10_radiance_2sm_memcompute_ddr_part0:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimE4M3MxGemminiTwoClusterHBMRadianceConfig
+    PLATFORM_CONFIG: MemCounters_XB10DRAMOrganization_FRFCFS16GBQuadRank_RadianceTwoSMMemComputeXB10Partition0
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+
+xb10_radiance_2sm_memcompute_hbm_base:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimE4M3MxGemminiTwoClusterHBMRadianceConfig
+    PLATFORM_CONFIG: MemCounters_HBM2FRFCFS16GBQuadChannel_RadianceTwoSMMemComputeXB10Base
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+
+xb10_radiance_2sm_memcompute_hbm_part0:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimE4M3MxGemminiTwoClusterHBMRadianceConfig
+    PLATFORM_CONFIG: MemCounters_HBM2FRFCFS16GBQuadChannel_RadianceTwoSMMemComputeXB10Partition0
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+

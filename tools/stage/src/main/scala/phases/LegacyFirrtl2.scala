@@ -19,14 +19,33 @@ final class LegacyFirrtl2Emission extends Phase with PreservesAll with HasChipya
     val annos = annotations.filterNot(_.isInstanceOf[firrtl.options.TargetDirAnnotation])
 
     val converted = firrtl2.bridge.ChiselBridge.annosToState(annos)
-    val emitter = new firrtl2.ChirrtlEmitter
-    val circuit = converted.copy(annotations = converted.annotations ++ Seq(
-      firrtl2.EmitCircuitAnnotation(classOf[firrtl2.ChirrtlEmitter])
-    ))
-    val emitted = emitter.execute(circuit)
-    val emittedCircuit = emitted.annotations.collectFirst { case firrtl2.EmittedFirrtlCircuitAnnotation(circuit) => circuit }.get
-    writeOutputFile(targetDir, fileName, emittedCircuit.value)
+    // Stream the circuit to disk instead of serializing it into one String (ChirrtlEmitter):
+    // the JVM caps a String at 2 GiB, which large designs (e.g. the 4-SM Radiance SoC, ~3.2 GB
+    // of FIRRTL) exceed, dying with "Required array length ... is too large".
+    val f = new java.io.File(targetDir, fileName)
+    f.getParentFile.mkdirs()
+    val w = new java.io.BufferedWriter(new java.io.FileWriter(f), 1 << 20)
+    try {
+      firrtl2.ir.Serializer.lazily(stripSourceLocators(converted.circuit)).foreach(w.write)
+    } finally {
+      w.close()
+    }
 
     annotations
+  }
+
+  // Drop the `@[file line:col]` source locators from everything except stop / printf / assert
+  // statements, whose locators FireSim's synthesized assertions and printfs report at runtime.
+  // Locators are ~36% of the bytes of a large design (1.1 GB of the 4-SM Radiance SoC's 3.0 GB),
+  // and the legacy SFC parser in Golden Gate (ANTLR) refuses inputs over 2 GiB.
+  private def stripSourceLocators(circuit: firrtl2.ir.Circuit): firrtl2.ir.Circuit = {
+    import firrtl2.ir._
+    def stripStmt(s: Statement): Statement = s match {
+      case _: Stop | _: Print | _: Verification => s
+      case other => other.mapInfo(_ => NoInfo).mapStmt(stripStmt)
+    }
+    def stripModule(m: DefModule): DefModule =
+      m.mapInfo(_ => NoInfo).mapPort(p => p.copy(info = NoInfo)).mapStmt(stripStmt)
+    circuit.copy(info = NoInfo, modules = circuit.modules.map(stripModule))
   }
 }

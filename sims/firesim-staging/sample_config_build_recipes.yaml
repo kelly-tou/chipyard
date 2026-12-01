@@ -553,3 +553,139 @@ xilinx_u250_quad_rocket_ring_1:
     metasim_customruntimeconfig: null
     bit_builder_recipe: bit-builder-recipes/xilinx_alveo_u250.yaml
 # DOC include end: Xilinx U250 NoC Partition Build Recipe
+
+##############################################################################
+# Radiance 4-SM HBM target split across two Corigine MimicTurbo GT (XB-10)
+# FPGAs with FireAxe (fast mode, one QSFP cable between the two boards).
+# Both bitstreams are needed for one simulation; run them with the
+# fireaxe_radiance_4sm_xb10_config topology in deploy/runtools/user_topology.py.
+# Platform configs: generators/firechip/goldengateimplementations/src/main/scala/RadianceFireAxeConfigs.scala
+##############################################################################
+# Base partition: SMs 0 and 1, Rocket host core, split L2, 5 DRAM channels, TSI/UART.
+xb10_radiance_4sm_hbm_split_base:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimE4M3MxGemminiFourClusterHBMRadianceConfig
+    PLATFORM_CONFIG: RadianceFourSMSplitXB10Base
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+
+# Partition 0: SMs 2 and 3 only.
+xb10_radiance_4sm_hbm_split_sm23:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimE4M3MxGemminiFourClusterHBMRadianceConfig
+    PLATFORM_CONFIG: RadianceFourSMSplitXB10Partition0
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+
+# Bring-up variant: 2-SM HBM target, one SM per XB-10 (same cut and link as the 4-SM split,
+# small enough to compile on a 32 GB machine). Topology: fireaxe_radiance_2sm_xb10_config.
+xb10_radiance_2sm_hbm_split_base:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimE4M3MxGemminiTwoClusterHBMRadianceConfig
+    PLATFORM_CONFIG: RadianceTwoSMSplitXB10Base
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+
+xb10_radiance_2sm_hbm_split_sm1:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimE4M3MxGemminiTwoClusterHBMRadianceConfig
+    PLATFORM_CONFIG: RadianceTwoSMSplitXB10Partition0
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+
+# Memory / compute split of the 2-SM HBM target: both SMs on one XB-10, memory system on the
+# other. Topology: fireaxe_radiance_2sm_memcompute_xb10_config.
+xb10_radiance_2sm_memcompute_base:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimE4M3MxGemminiTwoClusterHBMRadianceConfig
+    PLATFORM_CONFIG: RadianceTwoSMMemComputeXB10Base
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+
+xb10_radiance_2sm_memcompute_sms:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimE4M3MxGemminiTwoClusterHBMRadianceConfig
+    PLATFORM_CONFIG: RadianceTwoSMMemComputeXB10Partition0
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+
+# Memory / compute split of the 4-SM Radiance HBM target (chipyard.RadianceHBMConfig: 4 SMs, 8 GPU L2
+# slices x 2 DRAM channels) across two XB-10s: all four SMs on one FPGA (..._sms), Rocket + split L2 +
+# 17 DRAM channels on the other (..._base). FireAxe fast mode over one QSFP cable.
+xb10_radiance_4sm_memcompute_base:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimRadianceHBMConfig
+    PLATFORM_CONFIG: RadianceFourSMMemComputeXB10Base
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
+
+xb10_radiance_4sm_memcompute_sms:
+    PLATFORM: corigine_mimicturbo_gt
+    TARGET_PROJECT: firesim
+    TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
+    DESIGN: FireSim
+    TARGET_CONFIG: FireSimRadianceHBMConfig
+    PLATFORM_CONFIG: RadianceFourSMMemComputeXB10Partition0
+    deploy_quintuplet: null
+    platform_config_args:
+        fpga_frequency: 10
+        build_strategy: TIMING
+    post_build_hook: null
+    metasim_customruntimeconfig: null
+    bit_builder_recipe: bit-builder-recipes/corigine_mimicturbo_gt.yaml
